@@ -1,4 +1,4 @@
-## PENLIGHT
+## BLACKLIGHT
 - Core records ( CNAME / NS / MX )
 - Certificate compliances
 - Domain ownership
