@@ -55,12 +55,12 @@ source_modules \
 
 run_prepare() {
   local config_root
-  if [[ -n ${XDG_CACHE_HOME:-} ]]; then RUN_CACHE=$XDG_CACHE_HOME/penlight
-  elif [[ -n ${HOME:-} ]]; then RUN_CACHE=$HOME/.cache/penlight
+  if [[ -n ${XDG_CACHE_HOME:-} ]]; then RUN_CACHE=$XDG_CACHE_HOME/blacklight
+  elif [[ -n ${HOME:-} ]]; then RUN_CACHE=$HOME/.cache/blacklight
   fi
   config_root=$(domains_config_root) || config_root=''
   umask 077
-  RUN_SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/penlight.XXXXXXXX") || return
+  RUN_SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/blacklight.XXXXXXXX") || return
   trap run_cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM

@@ -1,10 +1,10 @@
 domains_config_root() {
-  if [[ -n ${PENLIGHT_HOME:-} ]]; then
-    printf '%s\n' "$PENLIGHT_HOME"
+  if [[ -n ${BLACKLIGHT_HOME:-} ]]; then
+    printf '%s\n' "$BLACKLIGHT_HOME"
   elif [[ -n ${XDG_CONFIG_HOME:-} ]]; then
-    printf '%s\n' "$XDG_CONFIG_HOME/penlight"
+    printf '%s\n' "$XDG_CONFIG_HOME/blacklight"
   elif [[ -n ${HOME:-} ]]; then
-    printf '%s\n' "$HOME/.config/penlight"
+    printf '%s\n' "$HOME/.config/blacklight"
   else
     return 1
   fi
@@ -32,7 +32,7 @@ domains_read() {
 domains_list() {
   local root
   if ! root=$(domains_config_root); then
-    printf 'Penlight configuration directory is unavailable.\n' >&2
+    printf 'Blacklight configuration directory is unavailable.\n' >&2
     return 2
   fi
   domains_read "$root"
