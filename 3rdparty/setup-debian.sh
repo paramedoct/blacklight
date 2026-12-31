@@ -6,4 +6,5 @@ sudo apt install \
   curl \
   idn2 \
   jq \
+  openssl \
   vim
