@@ -74,11 +74,16 @@ cert_check() {
     return
   fi
   remaining=$((after - now))
-  if (( remaining <= 30 * 86400 && remaining * 3 <= after - before )); then status=WARN; fi
-  days=$(((remaining + 86399) / 86400))
-  if (( days == 1 )); then unit=day; fi
-  details=("Issuer: $issuer" "Expires: $expires" "Hostname: $hostname")
-  if [[ -n $key ]]; then details+=("Public key: $key"); fi
-  if [[ -n $signature ]]; then details+=("Signature: $signature"); fi
-  audit_emit "$status" "$name" "expires in $days $unit" "${details[@]}" 'Trust chain: valid'
+  if (( remaining <= 30 * 86400 && remaining * 3 <= after - before )); then
+    status=WARN
+    days=$(((remaining + 86399) / 86400))
+    if (( days == 1 )); then unit=day; fi
+    reason="expires in $days $unit ($expires)"
+  else
+    reason="expires $expires"
+  fi
+  details=("issuer: $issuer" "hostname: $hostname")
+  if [[ -n $key ]]; then details+=("pubkey: $key"); fi
+  if [[ -n $signature ]]; then details+=("signature: $signature"); fi
+  audit_emit "$status" "$name" "$reason" "${details[@]}"
 }
