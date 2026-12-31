@@ -11,11 +11,14 @@ audit_emit() {
 audit_execute() {
   local label=$1 workspace=$2/$1 name=$3 floor=$4
   mkdir -- "$workspace" || return 2
-  if [[ $label != RDAP ]]; then dns_begin "$workspace"; fi
+  case $label in
+    CNAME|NS|MX) dns_begin "$workspace" ;;
+  esac
   case $label in
     CNAME) cname_check "$workspace" "$name" ;;
     NS) ns_check "$workspace" "$name" "$floor" ;;
     MX) mx_check "$workspace" "$name" ;;
+    CERT) cert_check "$workspace" "$name" "$6" ;;
     RDAP) rdap_check "$workspace" "$floor" "$5" "$6" ;;
   esac
 }
@@ -62,7 +65,8 @@ audit_print_status() {
 audit_summary() {
   local domain=$1 label status scope reason extra_line i result=0 separate=0
   local -a details
-  for label in CNAME NS MX RDAP; do
+  shift
+  for label in "$@"; do
     if ! IFS=$'\t' read -r status scope reason extra_line || [[ -z $reason ]]; then
       status=UNKNOWN scope=$domain reason='result unavailable' extra_line=''
     fi
@@ -94,23 +98,24 @@ audit_summary() {
 
 audit_table_row() {
   printf '%-*s  ' "$1" "$2"
-  audit_print_status "$3" 7
-  printf '  '
-  audit_print_status "$4" 7
-  printf '  '
-  audit_print_status "$5" 7
-  printf '  '
-  audit_print_status "$6" 0
+  shift 2
+  while (( $# > 1 )); do
+    audit_print_status "$1" 7
+    printf '  '
+    shift
+  done
+  audit_print_status "$1" 0
   printf '\n'
 }
 
 audit_batch() {
   local scratch=$1 rules=$2 now=$3 domains=$4 cache=$5 name workspace floor width=6
-  local rdap cname ns mx status failed=0 unknown=0
+  local status failed=0 unknown=0
+  local -a labels=(RDAP CNAME NS MX CERT) statuses
   while IFS= read -r name; do
     if (( ${#name} > width )); then width=${#name}; fi
   done <<< "$domains"
-  audit_table_row "$width" Domain RDAP CNAME NS MX
+  audit_table_row "$width" Domain "${labels[@]}"
   while IFS= read -r name; do
     if [[ -z $name ]]; then continue; fi
     floor=''
@@ -118,20 +123,16 @@ audit_batch() {
       floor=$(domain_registrable "$name" "$rules") || floor=''
     fi
     workspace=$(mktemp -d "$scratch/domain.XXXXXXXX") || return 2
-    audit_collect "$workspace" "$name" "$floor" "$cache" "$now" RDAP CNAME NS MX > "$workspace/summary"
-    {
-      IFS=$'\t' read -r rdap _
-      IFS=$'\t' read -r cname _
-      IFS=$'\t' read -r ns _
-      IFS=$'\t' read -r mx _
-    } < "$workspace/summary"
-    audit_table_row "$width" "$name" "$rdap" "$cname" "$ns" "$mx"
-    for status in "$rdap" "$cname" "$ns" "$mx"; do
+    audit_collect "$workspace" "$name" "$floor" "$cache" "$now" "${labels[@]}" > "$workspace/summary"
+    statuses=()
+    while IFS=$'\t' read -r status _; do
+      statuses+=("$status")
       case $status in
         WARN|FAIL) failed=1 ;;
         UNKNOWN) unknown=1 ;;
       esac
-    done
+    done < "$workspace/summary"
+    audit_table_row "$width" "$name" "${statuses[@]}"
   done <<< "$domains"
   if (( failed )); then return 1; fi
   if (( unknown )); then return 3; fi

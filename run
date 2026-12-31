@@ -15,7 +15,7 @@ usage() {
 run_dependencies() {
   local command_name options version
   local version_pattern='^jq-([0-9]+)[.]([0-9]+)'
-  for command_name in dig curl jq idn2; do
+  for command_name in dig curl jq idn2 openssl timeout; do
     if ! command -v "$command_name" >/dev/null 2>&1; then
       printf 'Required command missing: %s\n' "$command_name" >&2
       return 2
@@ -49,6 +49,7 @@ source_modules \
   utils/cname.sh \
   utils/ns.sh \
   utils/mx.sh \
+  utils/cert.sh \
   utils/rdap.sh \
   utils/psl.sh
 
@@ -70,6 +71,7 @@ run_prepare() {
 
 run_single() {
   local name floor='' now
+  local -a labels=(CNAME NS MX CERT RDAP)
   run_dependencies || return 2
   if ! name=$(domain_normalize "$1"); then
     printf 'Invalid domain name.\n' >&2
@@ -81,8 +83,8 @@ run_single() {
   if [[ -n $RUN_RULES ]]; then
     floor=$(domain_registrable "$name" "$RUN_RULES") || floor=''
   fi
-  audit_collect "$RUN_SCRATCH" "$name" "$floor" "$RUN_CACHE" "$now" CNAME NS MX RDAP > "$RUN_SCRATCH/summary"
-  audit_summary "$name" < "$RUN_SCRATCH/summary"
+  audit_collect "$RUN_SCRATCH" "$name" "$floor" "$RUN_CACHE" "$now" "${labels[@]}" > "$RUN_SCRATCH/summary"
+  audit_summary "$name" "${labels[@]}" < "$RUN_SCRATCH/summary"
 }
 
 run_batch() {
