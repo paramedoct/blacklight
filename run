@@ -44,7 +44,6 @@ run_cleanup() {
 source "$ROOT_DIR/utils/source.sh"
 source_modules \
   utils/domain.sh \
-  utils/domains.sh \
   utils/audit.sh \
   utils/dns.sh \
   utils/cname.sh \
@@ -58,7 +57,7 @@ run_prepare() {
   if [[ -n ${XDG_CACHE_HOME:-} ]]; then RUN_CACHE=$XDG_CACHE_HOME/blacklight
   elif [[ -n ${HOME:-} ]]; then RUN_CACHE=$HOME/.cache/blacklight
   fi
-  config_root=$(domains_config_root) || config_root=''
+  config_root=$(domain_config_root) || config_root=''
   umask 077
   RUN_SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/blacklight.XXXXXXXX") || return
   trap run_cleanup EXIT
@@ -88,7 +87,7 @@ run_single() {
 
 run_batch() {
   local domains now=''
-  domains=$(domains_list) || return 2
+  domains=$(domain_list) || return 2
   if [[ -n $domains ]]; then
     run_dependencies || return 2
     now=$(date -u +%s) || return 2

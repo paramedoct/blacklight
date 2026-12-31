@@ -38,3 +38,43 @@ domain_registrable() {
       print domain
     }' "$2"
 }
+
+domain_config_root() {
+  if [[ -n ${BLACKLIGHT_HOME:-} ]]; then
+    printf '%s\n' "$BLACKLIGHT_HOME"
+  elif [[ -n ${XDG_CONFIG_HOME:-} ]]; then
+    printf '%s\n' "$XDG_CONFIG_HOME/blacklight"
+  elif [[ -n ${HOME:-} ]]; then
+    printf '%s\n' "$HOME/.config/blacklight"
+  else
+    return 1
+  fi
+}
+
+domain_read_list() {
+  local root=$1 file=$1/domains
+  if [[ -f $file ]]; then
+    LC_ALL=C sort -u -- "$file" || return 2
+    return
+  fi
+  if [[ ! -e $file && ! -L $file ]]; then
+    while [[ ! -e $root && ! -L $root && $root != . && $root != / ]]; do
+      case $root in
+        */*) root=${root%/*}; root=${root:-/} ;;
+        *) root=. ;;
+      esac
+    done
+    if [[ -d $root && -x $root ]]; then return 0; fi
+  fi
+  printf 'Cannot read audit list: %s\n' "$file" >&2
+  return 2
+}
+
+domain_list() {
+  local root
+  if ! root=$(domain_config_root); then
+    printf 'Blacklight configuration directory is unavailable.\n' >&2
+    return 2
+  fi
+  domain_read_list "$root"
+}

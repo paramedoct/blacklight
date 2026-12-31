@@ -8,11 +8,11 @@ usage() {
 
 # shellcheck source=utils/source.sh
 source "$ROOT_DIR/utils/source.sh"
-source_modules utils/domain.sh utils/domains.sh
+source_modules utils/domain.sh
 
 edit_domains() (
   local root work line name number start=1
-  if ! root=$(domains_config_root); then
+  if ! root=$(domain_config_root); then
     printf 'Blacklight configuration directory is unavailable.\n' >&2
     return 2
   fi
@@ -20,7 +20,7 @@ edit_domains() (
   mkdir -p -- "$root"
   work=$(mktemp -d "$root/.edit.XXXXXXXX")
   trap 'rm -rf -- "$work"' EXIT
-  domains_read "$root" > "$work/original"
+  domain_read_list "$root" > "$work/original"
   cp -- "$work/original" "$work/domains"
 
   while true; do
@@ -46,7 +46,7 @@ edit_domains() (
   LC_ALL=C sort -u -- "$work/normalized" > "$work/result"
   exec 9< "$root"
   flock -x 9
-  domains_read "$root" > "$work/current"
+  domain_read_list "$root" > "$work/current"
   if ! cmp -s -- "$work/original" "$work/current"; then
     trap - EXIT
     printf 'Audit list changed during editing. Draft saved at %s\n' "$work/domains" >&2
